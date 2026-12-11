@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoleTrace · Résumé review</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#f5f6f2;color:#152f36;font:16px/1.5 system-ui;max-width:1060px;padding:32px 5%}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #cad4d2;padding-bottom:18px;color:#106654}header b{font-size:24px;letter-spacing:-1px}
+h1{font:normal clamp(34px,5vw,55px)/1.03 Georgia;margin:45px 0 12px;letter-spacing:-1.5px}
+p{margin:8px 0 22px;color:#425b62}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:20px}
+label{display:block;font-weight:650}textarea,input{font:400 15px/1.55 system-ui;width:100%;border:1px solid #aebfbd;border-radius:10px;padding:14px;color:inherit;margin:7px 0 16px}
+textarea{height:220px;resize:vertical}button{background:#0b6555;color:white;border:0;padding:12px 20px;border-radius:8px;font:600 15px system-ui;cursor:pointer}
+.secondary{background:#e2ebe8;color:#12584d}button:hover{filter:brightness(.92)}article{border-bottom:1px solid #ccd9d5;padding:14px 0;overflow-wrap:anywhere}
+article p{margin:6px 0}strong{color:#096451}.gap{color:#8e4e0d}progress{width:100%;accent-color:#096451}
+@media print{header,form,button{display:none}article{break-inside:avoid}}
+</style>
+<header><b>RoleTrace</b><small>Offline · No uploads</small></header>
+<h1>Where does your résumé match?</h1>
+<p>Compare skill mentions in English. Review the wording before editing your résumé.</p>
+<form autocomplete="off">
+<div class="pair">
+<label>Your résumé<textarea id="cv" required spellcheck="false" placeholder="Paste your experience and projects"></textarea></label>
+<label>Job description<textarea id="job" required spellcheck="false" placeholder="Paste the role and requirements"></textarea></label>
+</div>
+<label>Extra skills (optional)<input id="extra" placeholder="Comma-separated, e.g. dbt, Snowflake, grant writing"></label>
+<nav><button>Compare skills</button><button class="secondary" type="button" id="example">Try an example</button><button class="secondary" type="reset">Clear</button></nav>
+</form>
+<section aria-live="polite" id="report"></section>
+<script src="matcher.js"></script>
+<script>
+const byId = id => document.getElementById(id);
+const form = document.querySelector("form");
+const report = byId("report");
+function add(parent, tag, value) {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  parent.append(node);
+  return node;
+}
+form.oninput = form.onreset = () => report.replaceChildren();
+byId("example").onclick = () => {
+  byId("cv").value = "Built Python pipelines for customer feedback. Deployed NLP services on Amazon Web Services using Docker.";
+  byId("job").value = "Build natural language processing tools with Python and SQL. Experience with AWS and Docker required. Kubernetes preferred.";
+  byId("extra").value = "";
+  form.requestSubmit();
+};
+form.onsubmit = event => {
+  event.preventDefault();
+  report.replaceChildren();
+  let result;
+  try {
+    result = analyze(byId("cv").value, byId("job").value, byId("extra").value.split(","));
+  } catch (error) { add(report, "p", error.message); return; }
+  const {found, total, rows} = result;
+  if (!total) {
+    add(report, "p", "No recognized skills in the posting. Add phrases in Extra skills and try again.");
+    return;
+  }
+  add(report, "h2", found + " of " + total + " recognized skills mentioned");
+  const bar = add(report, "progress", "");
+  bar.max = total;
+  bar.value = found;
+  bar.setAttribute("aria-label", "Skill mentions");
+  add(report, "p", "Required and optional mentions count equally. Check negations and experience levels yourself. Add only skills you can support.");
+  for (const row of rows.sort((a,b) => Boolean(a.evidence)-Boolean(b.evidence))) {
+    const box = add(report, "article", "");
+    const label = add(box, "strong", row.skill + (row.evidence ? " · Mentioned" : " · No mention found"));
+    if (!row.evidence) label.className = "gap";
+    add(box, "p", "Job — " + row.requirement);
+    if (row.evidence) add(box, "p", "Résumé — " + row.evidence);
+  }
+  add(report, "button", "Print or save PDF").onclick = () => window.print();
+  report.scrollIntoView();
+};
+</script>
+</html>
