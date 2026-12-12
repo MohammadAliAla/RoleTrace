@@ -16,4 +16,31 @@ for (const [cv, job, extra, found, total] of cases) {
   const result = analyze(cv, job, extra);
   if (result.found !== found || result.total !== total) throw Error(job);
 }
-console.log("Passed", cases.length, "cases");
+const assert = require("node:assert/strict");
+const examples = require("./examples.js");
+const {rankRoles} = require("./matcher.js");
+const job = "Preferred: SQL, Excel\nRequired skills:\n- Python\n- SQL";
+const weighted = analyze("SQL", job, [], "weighted");
+assert.equal(weighted.earned, 2);
+assert.equal(weighted.possible, 5);
+assert.equal(analyze("SQL", job, [], "required").score, 0.5);
+assert.equal(analyze("SQL", "SQL", [], "required").score, null);
+assert.equal(analyze("SQL", "Must-have: SQL\nNice to have: Java", [], "required").total, 1);
+const jobs = [{job: "Required: SQL\nOptional: Python, Java"}, {job: "Required: Python\nOptional: SQL"}];
+assert.equal(rankRoles("SQL", jobs, [], "all")[0].role, jobs[1]);
+assert.equal(rankRoles("SQL", jobs, [], "required")[0].role, jobs[0]);
+assert.equal(new Set(examples.map(role => role.title)).size, 12);
+for (const {cv, job} of examples) {
+  const all = analyze(cv, job);
+  const required = analyze(cv, job, [], "required");
+  const weighted = analyze(cv, job, [], "weighted");
+  assert.ok(required.total > 0 && required.total < all.total);
+  assert.equal(weighted.possible, all.total + required.total);
+  assert.equal(weighted.earned, all.found + required.found);
+  for (const rule of ["all", "weighted", "required"]) {
+    const ranking = rankRoles(cv, examples, [], rule);
+    assert.equal(ranking.length, examples.length);
+    assert.ok(ranking.every(({result}, i) => !i || result.score <= ranking[i-1].result.score));
+  }
+}
+console.log("Passed matching, scoring and ranking checks for", examples.length, "examples");
