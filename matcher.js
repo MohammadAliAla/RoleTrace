@@ -1,125 +1,8 @@
 const RoleTrace = (() => {
-  // Structured definitions allow case-sensitive acronyms, version suffixes,
-  // and negative lookaheads to stop ordinary English words from false-matching.
-  const DEFAULT_SKILLS = [
-    { name: "Python", aliases: [{ text: "Python", allowVersion: true }] },
-    { name: "Java", aliases: [{ text: "Java", allowVersion: true }] },
-    { name: "JavaScript", aliases: ["JavaScript", "JS"] },
-    {
-      name: "TypeScript",
-      aliases: [
-        "TypeScript",
-        { text: "TS", caseSensitive: true, notFollowedBy: "/SCI\\b" }
-      ]
-    },
-    { name: "C++", aliases: [{ text: "C++", allowVersion: true }] },
-    { name: "C#", aliases: ["C#"] },
-    {
-      name: ".NET",
-      aliases: [
-        { text: ".NET", caseSensitive: true },
-        "ASP.NET",
-        "ASP.NET Core",
-        "dotnet"
-      ]
-    },
-    {
-      name: "Node.js",
-      aliases: ["Node.js", "NodeJS", { text: "Node", allowVersion: true }]
-    },
-    { name: "React", aliases: [{ text: "React", allowVersion: true }, "React.js", "ReactJS"] },
-    { name: "Angular", aliases: [{ text: "Angular", allowVersion: true }, "AngularJS"] },
-    { name: "Vue", aliases: [{ text: "Vue", allowVersion: true }, "Vue.js", "VueJS"] },
-    { name: "HTML", aliases: ["HTML", "HTML5"] },
-    { name: "CSS", aliases: ["CSS", "CSS3"] },
-    { name: "Rust", aliases: ["Rust"] },
-    {
-      name: "Golang",
-      aliases: [
-        "Golang",
-        {
-          text: "Go",
-          caseSensitive: true,
-          notFollowedBy:
-            "\\s+(?:to|above|beyond|through|from|into|back|on|out|up|down|for|with|about|after|along|around|away|by|in|off|over|under)\\b"
-        }
-      ]
-    },
-    { name: "Swift", aliases: [{ text: "Swift", caseSensitive: true, allowVersion: true }, "SwiftUI"] },
-    { name: "Kotlin", aliases: [{ text: "Kotlin", allowVersion: true }] },
-    { name: "Spring Boot", aliases: ["Spring Boot"] },
-    { name: "Django", aliases: [{ text: "Django", allowVersion: true }] },
-    { name: "FastAPI", aliases: ["FastAPI"] },
-    { name: "Flask", aliases: ["Flask"] },
-    {
-      name: "REST",
-      aliases: [{ text: "REST", caseSensitive: true }, "RESTful", "REST API", "REST APIs"]
-    },
-    { name: "GraphQL", aliases: ["GraphQL"] },
-    { name: "SQL", aliases: ["SQL", "Structured Query Language"] },
-    { name: "PostgreSQL", aliases: [{ text: "PostgreSQL", allowVersion: true }, "Postgres"] },
-    { name: "MySQL", aliases: [{ text: "MySQL", allowVersion: true }] },
-    { name: "NoSQL", aliases: ["NoSQL"] },
-    { name: "MongoDB", aliases: ["MongoDB"] },
-    { name: "Redis", aliases: ["Redis"] },
-    { name: "Kafka", aliases: ["Kafka", "Apache Kafka"] },
-    { name: "Apache Spark", aliases: ["Apache Spark", "PySpark"] },
-    { name: "Airflow", aliases: ["Airflow", "Apache Airflow"] },
-    { name: "ETL", aliases: ["ETL"] },
-    { name: "AWS", aliases: ["AWS", "Amazon Web Services"] },
-    { name: "Azure", aliases: ["Azure", "Microsoft Azure"] },
-    { name: "Google Cloud", aliases: ["Google Cloud", "GCP"] },
-    { name: "Docker", aliases: ["Docker"] },
-    { name: "Kubernetes", aliases: ["Kubernetes", "K8s"] },
-    { name: "Terraform", aliases: ["Terraform"] },
-    { name: "Git", aliases: ["Git"] },
-    { name: "GitHub Actions", aliases: ["GitHub Actions"] },
-    { name: "CI/CD", aliases: ["CI/CD", "CI-CD"] },
-    { name: "Linux", aliases: ["Linux"] },
-    { name: "Machine learning", aliases: ["Machine learning", { text: "ML", caseSensitive: true }] },
-    { name: "Deep learning", aliases: ["Deep learning"] },
-    { name: "Natural language processing", aliases: ["Natural language processing", "NLP"] },
-    {
-      name: "Large language models",
-      aliases: ["Large language models", "LLMs", "LLM", "large language model"]
-    },
-    { name: "PyTorch", aliases: ["PyTorch"] },
-    { name: "TensorFlow", aliases: ["TensorFlow"] },
-    { name: "scikit-learn", aliases: ["scikit-learn", "sklearn"] },
-    { name: "pandas", aliases: ["pandas"] },
-    { name: "NumPy", aliases: ["NumPy"] },
-    { name: "Data analysis", aliases: ["Data analysis", "Data analytics"] },
-    { name: "Data visualization", aliases: ["Data visualization", "Data visualisation"] },
-    {
-      name: "Excel",
-      aliases: [{ text: "Excel", caseSensitive: true }, "Microsoft Excel", "MS Excel"]
-    },
-    { name: "Power BI", aliases: ["Power BI", "PowerBI"] },
-    { name: "Tableau", aliases: ["Tableau"] },
-    { name: "A/B testing", aliases: ["A/B testing", "AB testing"] },
-    { name: "Statistics", aliases: ["Statistics"] },
-    { name: "Figma", aliases: ["Figma"] },
-    { name: "UX research", aliases: ["UX research", "User research"] },
-    { name: "Project management", aliases: ["Project management"] },
-    { name: "Product management", aliases: ["Product management"] },
-    { name: "Agile", aliases: ["Agile"] },
-    { name: "Scrum", aliases: ["Scrum"] },
-    { name: "Jira", aliases: ["Jira"] },
-    { name: "Technical writing", aliases: ["Technical writing"] },
-    { name: "Communication", aliases: ["Communication"] },
-    { name: "Leadership", aliases: ["Leadership"] },
-    { name: "Teamwork", aliases: ["Teamwork"] },
-    { name: "Mentoring", aliases: ["Mentoring"] },
-    { name: "Customer service", aliases: ["Customer service"] },
-    { name: "Salesforce", aliases: ["Salesforce"] },
-    { name: "CRM", aliases: ["CRM"] },
-    { name: "SEO", aliases: ["SEO", "Search engine optimization"] },
-    { name: "Content marketing", aliases: ["Content marketing"] },
-    { name: "Google Analytics", aliases: ["Google Analytics"] },
-    { name: "Copywriting", aliases: ["Copywriting"] },
-    { name: "Budgeting", aliases: ["Budgeting"] },
-    { name: "Forecasting", aliases: ["Forecasting"] }
-  ];
+  const DEFAULT_SKILLS =
+    typeof module !== "undefined" && module.exports
+      ? require("./skills.js")
+      : (typeof globalThis !== "undefined" && globalThis.ROLETRACE_SKILLS) || [];
 
   const ABBREV_RE =
     /\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|Inc|Ltd|Corp|Co|vs|etc|e\.g|i\.e|U\.S|U\.K|B\.S|M\.S|B\.A|M\.A|Ph\.D|No)\./gi;
@@ -142,7 +25,6 @@ const RoleTrace = (() => {
     let pattern = escapeRegex(alias.text).replace(/(?<=[\w+#])[\s-]+(?=[\w+#])/g, "[\\s-]+");
     if (alias.allowVersion) pattern += "(?:\\d+(?:\\.\\d+)*)?";
 
-    // Block preceding word. (e.g. Node.js -> JS, matcher.js -> JS) and word- (e.g. non-SQL)
     const lead = alias.text.startsWith(".")
       ? "(?<![\\w+#])"
       : "(?<![\\w+#])(?<!\\w\\.)(?<!\\w-)";
@@ -155,7 +37,6 @@ const RoleTrace = (() => {
   }
 
   function splitSegments(text) {
-    // Rejoin hyphenated and soft PDF line wraps without merging bullets or headers
     const normalized = text
       .replace(/([A-Za-z])-\r?\n(?=[a-z])/g, "$1")
       .replace(/([A-Za-z,])\r?\n(?=[a-z])/g, "$1 ");
@@ -181,7 +62,7 @@ const RoleTrace = (() => {
     for (const def of DEFAULT_SKILLS) {
       const idx = catalog.length;
       const aliases = [...def.aliases];
-      catalog.push({ name: def.name, aliases });
+      catalog.push({ name: def.name, category: def.category || "General", aliases });
       for (const a of aliases) {
         const key = (typeof a === "string" ? a : a.text).toLowerCase();
         aliasIndex.set(key, idx);
@@ -193,7 +74,6 @@ const RoleTrace = (() => {
       const parts = rawEntry.split("|").map(s => s.trim()).filter(Boolean);
       if (!parts.length) continue;
 
-      // If any alias matches an existing skill, merge new aliases into it instead of skipping or duplicating
       let targetIdx = -1;
       for (const part of parts) {
         const existing = aliasIndex.get(part.toLowerCase());
@@ -205,7 +85,7 @@ const RoleTrace = (() => {
 
       if (targetIdx === -1) {
         targetIdx = catalog.length;
-        catalog.push({ name: parts[0], aliases: [] });
+        catalog.push({ name: parts[0], category: "Custom", aliases: [] });
       }
 
       for (const part of parts) {
@@ -247,6 +127,22 @@ const RoleTrace = (() => {
     return matches;
   }
 
+  function extractMatchedTerms(matches) {
+    const seen = new Set();
+    const terms = [];
+    for (const m of matches) {
+      for (const [start, end] of m.spans) {
+        const term = m.text.slice(start, end);
+        const key = term.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          terms.push(term);
+        }
+      }
+    }
+    return terms;
+  }
+
   function isKeywordListLine(line) {
     if (SKILL_LIST_PREFIX_RE.test(line)) return true;
     const separators = (line.match(/[,|•·]/g) || []).length;
@@ -258,6 +154,77 @@ const RoleTrace = (() => {
       m => PREFERRED_RE.test(m.text) && !REQUIRED_RE.test(m.text)
     );
     return allPreferred ? "preferred" : "standard";
+  }
+
+  function buildReadiness(rows) {
+    const standard = rows.filter(r => r.priority === "standard");
+    const preferred = rows.filter(r => r.priority === "preferred");
+    const requiredFound = standard.filter(r => r.evidence).length;
+    const requiredTotal = standard.length;
+    const preferredFound = preferred.filter(r => r.evidence).length;
+    const preferredTotal = preferred.length;
+
+    if (!rows.length) {
+      return {
+        level: "none",
+        label: "No recognized skills found in the job posting",
+        requiredFound: 0,
+        requiredTotal: 0,
+        preferredFound: 0,
+        preferredTotal: 0,
+        coveragePct: 0
+      };
+    }
+
+    const baseFound = requiredTotal ? requiredFound : preferredFound;
+    const baseTotal = requiredTotal ? requiredTotal : preferredTotal;
+    const coveragePct = Math.round((baseFound / baseTotal) * 100);
+
+    let level = "low";
+    let label = "Major keyword gaps — review missing requirements carefully";
+    if (coveragePct >= 80) {
+      level = "strong";
+      label = "Strong keyword alignment";
+    } else if (coveragePct >= 50) {
+      level = "partial";
+      label = "Partial alignment — tailor missing mentions before applying";
+    }
+
+    return {
+      level,
+      label,
+      requiredFound,
+      requiredTotal,
+      preferredFound,
+      preferredTotal,
+      coveragePct
+    };
+  }
+
+  function extractResumeSkills(resume, extra = []) {
+    if (typeof resume !== "string" || !resume.trim()) {
+      throw new Error("Enter a résumé first.");
+    }
+    const evidenceSegments = splitSegments(resume);
+    const catalog = buildCatalog(extra);
+    const detected = [];
+
+    for (const entry of catalog) {
+      const regexes = entry.aliases.map(compileAlias);
+      const evidenceMatches = matchSegments(evidenceSegments, regexes);
+      if (!evidenceMatches.length) continue;
+
+      const best = evidenceMatches.find(m => !isKeywordListLine(m.text)) || evidenceMatches[0];
+      detected.push({
+        skill: entry.name,
+        category: entry.category,
+        matchedTerms: extractMatchedTerms(evidenceMatches),
+        evidence: best.text,
+        evidenceMatches
+      });
+    }
+
+    return { count: detected.length, skills: detected };
   }
 
   function analyze(resume, job, extra = []) {
@@ -272,34 +239,51 @@ const RoleTrace = (() => {
     const requirementSegments = splitSegments(job);
     const catalog = buildCatalog(extra);
     const rows = [];
+    const resumeOnly = [];
 
     for (const entry of catalog) {
       const regexes = entry.aliases.map(compileAlias);
       const requirementMatches = matchSegments(requirementSegments, regexes);
-      if (!requirementMatches.length) continue;
-
       const evidenceMatches = matchSegments(evidenceSegments, regexes);
-      const bestEvidence =
-        evidenceMatches.find(m => !isKeywordListLine(m.text)) || evidenceMatches[0] || null;
 
-      rows.push({
-        skill: entry.name,
-        priority: classifyPriority(requirementMatches),
-        requirement: requirementMatches[0].text,
-        requirementMatches,
-        evidence: bestEvidence ? bestEvidence.text : null,
-        evidenceMatches
-      });
+      if (requirementMatches.length) {
+        const bestEvidence =
+          evidenceMatches.find(m => !isKeywordListLine(m.text)) || evidenceMatches[0] || null;
+
+        rows.push({
+          skill: entry.name,
+          category: entry.category,
+          priority: classifyPriority(requirementMatches),
+          jobTerms: extractMatchedTerms(requirementMatches),
+          matchedTerms: extractMatchedTerms(evidenceMatches),
+          requirement: requirementMatches[0].text,
+          requirementMatches,
+          evidence: bestEvidence ? bestEvidence.text : null,
+          evidenceMatches
+        });
+      } else if (evidenceMatches.length) {
+        const bestEvidence =
+          evidenceMatches.find(m => !isKeywordListLine(m.text)) || evidenceMatches[0];
+        resumeOnly.push({
+          skill: entry.name,
+          category: entry.category,
+          matchedTerms: extractMatchedTerms(evidenceMatches),
+          evidence: bestEvidence.text,
+          evidenceMatches
+        });
+      }
     }
 
     return {
       found: rows.filter(row => row.evidence).length,
       total: rows.length,
-      rows
+      rows,
+      resumeOnly,
+      readiness: buildReadiness(rows)
     };
   }
 
-  return { analyze, skills: DEFAULT_SKILLS };
+  return { analyze, extractResumeSkills, skills: DEFAULT_SKILLS };
 })();
 
 if (typeof module !== "undefined" && module.exports) {
@@ -307,4 +291,5 @@ if (typeof module !== "undefined" && module.exports) {
 } else if (typeof globalThis !== "undefined") {
   globalThis.RoleTrace = RoleTrace;
   globalThis.analyze = RoleTrace.analyze;
+  globalThis.extractResumeSkills = RoleTrace.extractResumeSkills;
 }
