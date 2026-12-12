@@ -13,20 +13,40 @@ label{display:block;font-weight:650}textarea,input{font:400 15px/1.55 system-ui;
 textarea{height:220px;resize:vertical}button{background:#0b6555;color:white;border:0;padding:12px 20px;border-radius:8px;font:600 15px system-ui;cursor:pointer}
 .secondary{background:#e2ebe8;color:#12584d}button:hover{filter:brightness(.92)}article{border-bottom:1px solid #ccd9d5;padding:14px 0;overflow-wrap:anywhere}
 article p{margin:6px 0}strong{color:#096451}.gap{color:#8e4e0d}progress{width:100%;accent-color:#096451}
+[hidden]{display:none}
+.setup{background:#e4eee9;padding:18px;border-radius:14px;margin-bottom:20px}
+select{display:block;width:100%;min-width:0;padding:11px;border:1px solid #aebfbd;border-radius:8px;background:white;color:inherit;font:400 15px system-ui;margin-top:6px}
+.setup label{min-width:0}.setup p{font-size:14px;margin:10px 0 14px}
+.samples{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.samples label{flex:1 1 220px}
+summary{cursor:pointer;font-weight:650}details{margin:8px 0}#report{scroll-margin-top:20px}
 @media print{header,form,button{display:none}article{break-inside:avoid}}
 </style>
 <header><b>RoleTrace</b><small>Offline · No uploads</small></header>
 <h1>Where does your résumé match?</h1>
-<p>Compare skill mentions in English. Review the wording before editing your résumé.</p>
+<p>Check one posting or see which sample roles share the most skills with your résumé.</p>
 <form autocomplete="off">
+<div class="setup">
+<div class="pair">
+<label>What do you want to compare?
+<select id="mode"><option value="one">One job posting</option><option value="rank">Rank all sample roles</option></select></label>
+<label>Scoring rule
+<select id="rule"><option value="all">All skills equally</option><option value="weighted">Required skills count twice</option><option value="required">Required skills only</option></select></label>
+</div>
+<p id="hint"></p>
+<div class="samples">
+<label>Try a fictional example<select id="sample"></select></label>
+<button class="secondary" type="button" id="example">Load example</button>
+</div>
+</div>
 <div class="pair">
 <label>Your résumé<textarea id="cv" required spellcheck="false" placeholder="Paste your experience and projects"></textarea></label>
-<label>Job description<textarea id="job" required spellcheck="false" placeholder="Paste the role and requirements"></textarea></label>
+<label id="posting">Job description<textarea id="job" required spellcheck="false" placeholder="Paste the role and requirements"></textarea></label>
 </div>
-<label>Extra skills (optional)<input id="extra" placeholder="Comma-separated, e.g. dbt, Snowflake, grant writing"></label>
-<nav><button>Compare skills</button><button class="secondary" type="button" id="example">Try an example</button><button class="secondary" type="reset">Clear</button></nav>
+<label>Extra skills (optional)<input id="extra" placeholder="dbt, Snowflake, grant writing"></label>
+<nav><button id="compare">Compare skills</button><button class="secondary" type="reset">Clear</button></nav>
 </form>
 <section aria-live="polite" id="report"></section>
+<script src="examples.js"></script>
 <script src="matcher.js"></script>
 <script>
 const byId = id => document.getElementById(id);
@@ -38,37 +58,95 @@ function add(parent, tag, value) {
   parent.append(node);
   return node;
 }
-form.oninput = form.onreset = () => report.replaceChildren();
+const mode = byId("mode");
+const rule = byId("rule");
+const sample = byId("sample");
+const cv = byId("cv");
+const job = byId("job");
+for (const role of examples) add(sample, "option", role.title);
+
+function updateOptions() {
+  const rank = mode.value === "rank";
+  byId("posting").hidden = job.disabled = rank;
+  byId("compare").textContent = rank ? "Rank sample roles" : "Compare skills";
+  byId("example").textContent = rank ? "Load sample résumé" : "Load example";
+  byId("hint").textContent = {
+    all: "Each recognized skill counts once, including optional skills.",
+    weighted: "Required skills earn two points each. All others earn one.",
+    required: "Only skills under a Required heading count. Other skills are excluded."
+  }[rule.value] + (rank ? " The same résumé is checked against all sample jobs." :
+    " Start sections on new lines with “Required:” and “Preferred:” to label skills.");
+}
+updateOptions();
+form.oninput = () => report.replaceChildren();
+mode.onchange = rule.onchange = () => {
+  report.replaceChildren();
+  updateOptions();
+};
+form.onreset = () => {
+  report.replaceChildren();
+  queueMicrotask(updateOptions);
+};
 byId("example").onclick = () => {
-  byId("cv").value = "Built Python pipelines for customer feedback. Deployed NLP services on Amazon Web Services using Docker.";
-  byId("job").value = "Build natural language processing tools with Python and SQL. Experience with AWS and Docker required. Kubernetes preferred.";
-  byId("extra").value = "";
+  const role = examples[sample.selectedIndex];
+  const single = mode.value === "one";
+  if ((cv.value.trim() || (single && job.value.trim())) &&
+      !confirm(single ? "Replace both texts with this example?" : "Replace your résumé with this example?")) return;
+  cv.value = role.cv;
+  if (single) job.value = role.job;
   form.requestSubmit();
 };
+
+function showSkills(parent, rows) {
+  for (const row of rows.slice().sort((a,b) => Boolean(a.evidence)-Boolean(b.evidence))) {
+    const box = add(parent, "article", "");
+    const label = add(box, "strong", row.skill + (row.evidence ? " · Mentioned" : " · No mention found"));
+    if (!row.evidence) label.className = "gap";
+    add(box, "p", row.section + " — " + row.requirement);
+    if (row.evidence) add(box, "p", "Résumé — " + row.evidence);
+  }
+}
+
+function summary(result) {
+  const percent = Math.round(result.score * 100);
+  const points = rule.value === "weighted" ? " · " + result.earned + "/" + result.possible + " points" : "";
+  return percent + "% · " + result.found + "/" + result.total + " skills" + points;
+}
+
 form.onsubmit = event => {
   event.preventDefault();
   report.replaceChildren();
-  let result;
-  try {
-    result = analyze(byId("cv").value, byId("job").value, byId("extra").value.split(","));
-  } catch (error) { add(report, "p", error.message); return; }
-  const {found, total, rows} = result;
-  if (!total) {
-    add(report, "p", "No recognized skills in the posting. Add phrases in Extra skills and try again.");
+  const extra = byId("extra").value.split(",");
+  const rank = mode.value === "rank";
+  if (!cv.value.trim()) return add(report, "p", "Paste your résumé first.");
+  if (!rank && !job.value.trim()) return add(report, "p", "Paste a job posting first.");
+  const roles = rank ? examples : [{job: job.value}];
+  const results = rankRoles(cv.value, roles, extra, rule.value);
+  if (!results.length) {
+    add(report, "p", rule.value === "required"
+      ? "No recognized required skills. Start a line with “Required:” or select All skills equally."
+      : "No recognized skills in the posting. Add phrases in Extra skills and try again.");
     return;
   }
-  add(report, "h2", found + " of " + total + " recognized skills mentioned");
-  const bar = add(report, "progress", "");
-  bar.max = total;
-  bar.value = found;
-  bar.setAttribute("aria-label", "Skill mentions");
-  add(report, "p", "Required and optional mentions count equally. Check negations and experience levels yourself. Add only skills you can support.");
-  for (const row of rows.sort((a,b) => Boolean(a.evidence)-Boolean(b.evidence))) {
-    const box = add(report, "article", "");
-    const label = add(box, "strong", row.skill + (row.evidence ? " · Mentioned" : " · No mention found"));
-    if (!row.evidence) label.className = "gap";
-    add(box, "p", "Job — " + row.requirement);
-    if (row.evidence) add(box, "p", "Résumé — " + row.evidence);
+  add(report, "h2", rank ? "Sample roles by skill coverage" : summary(results[0].result));
+  add(report, "p", rule.selectedOptions[0].textContent + " · Scores measure mentions. Read the quotes to verify experience.");
+  for (const {role, result} of results) {
+    if (rank) {
+      const card = add(report, "article", "");
+      add(card, "strong", role.title + " · " + summary(result));
+      const gaps = result.rows.filter(row => !row.evidence).map(row => row.skill);
+      add(card, "p", gaps.length ? "No mention found — " + gaps.join(", ") : "All counted skills mentioned");
+      const details = add(card, "details", "");
+      add(details, "summary", "Review posting and evidence");
+      for (const line of role.job.split("\n")) add(details, "p", line);
+      showSkills(details, result.rows);
+    } else {
+      const bar = add(report, "progress", "");
+      bar.max = result.possible;
+      bar.value = result.earned;
+      bar.setAttribute("aria-label", "Skill coverage");
+      showSkills(report, result.rows);
+    }
   }
   add(report, "button", "Print or save PDF").onclick = () => window.print();
   report.scrollIntoView();

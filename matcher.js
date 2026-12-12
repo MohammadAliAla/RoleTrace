@@ -1,4 +1,4 @@
-const skills = [
+const builtInSkills = [
   "Python", "Java", "JavaScript|JS", "TypeScript|TS", "C++", "C#", ".NET",
   "Node.js|NodeJS", "React|React.js|ReactJS", "Angular", "Vue|Vue.js",
   "HTML|HTML5", "CSS|CSS3", "Rust", "Golang", "Swift", "Kotlin",
@@ -18,26 +18,93 @@ const skills = [
   "Content marketing", "Google Analytics", "Copywriting", "Budgeting", "Forecasting"
 ];
 
-function analyze(resume, job, extra = []) {
-  if (!resume.trim() || !job.trim()) throw Error("Enter both documents first.");
-  const lines = text => text.split(/\r?\n|(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
-  const evidence = lines(resume);
-  const requirements = lines(job);
-  const rows = [];
-  const known = new Set();
-  for (const entry of [...skills, ...extra]) {
-    const aliases = entry.split("|").map(s => s.trim()).filter(Boolean);
-    if (!aliases.length || known.has(aliases[0].toLowerCase())) continue;
-    aliases.forEach(a => known.add(a.toLowerCase()));
-    const terms = aliases.map(s => s.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&").replace(/ +/g, "[\\s-]+"));
-    const regex = new RegExp("(?<![\\w+#])(?:" + terms.join("|") + ")(?![\\w+#])", "i");
-    const requirement = requirements.find(line => regex.test(line));
-    if (requirement) {
-      const quote = evidence.find(line => regex.test(line));
-      rows.push({skill: aliases[0], requirement, evidence: quote || null});
-    }
-  }
-  return {found: rows.filter(row => row.evidence).length, total: rows.length, rows};
+function splitAliases(entry) {
+  return entry.split("|").map(alias => alias.trim()).filter(Boolean);
 }
 
-if (typeof module !== "undefined") module.exports = {analyze};
+function skillGroups(customEntries) {
+  const aliasesByName = new Map();
+  const groups = [];
+
+  for (const entry of [...builtInSkills, ...customEntries]) {
+    const aliases = splitAliases(entry);
+    if (!aliases.length) continue;
+
+    const name = aliases[0];
+    const existing = aliasesByName.get(name.toLowerCase());
+    const group = existing || {name, aliases: []};
+    if (!existing) groups.push(group);
+
+    // Keep a phrase attached to the first skill that claims it.
+    for (const alias of aliases) {
+      const key = alias.toLowerCase();
+      if (aliasesByName.has(key)) continue;
+      aliasesByName.set(key, group);
+      group.aliases.push(alias);
+    }
+  }
+  return groups;
+}
+
+function skillPattern(aliases) {
+  const terms = aliases.map(alias => alias
+    .replace(/[.*+?^$(){}|[\]\\]/g, "\\$&")
+    .replace(/ +/g, "[\\s\\u2010\\u2011-]+"));
+  return new RegExp("(?<![\\w+#])(?:" + terms.join("|") + ")(?![\\w+#])", "i");
+}
+
+function splitPassages(text) {
+  return text.split(/\r?\n|(?<=[.!?])\s+/).map(line => line.trim()).filter(Boolean);
+}
+
+function jobPassages(job) {
+  let section = "Unmarked";
+  const passages = [];
+  for (const line of job.split(/\r?\n/)) {
+    const text = line.trim().replace(/^[-*•#]+\s*/, "");
+    const heading = text.match(/^(required|must[- ]have|minimum|preferred|optional|nice[- ]to[- ]have)(?: skills| qualifications| requirements)?\s*(?::\s*|$)/i);
+    if (heading) {
+      section = /^(required|must|minimum)/i.test(heading[1]) ? "Required" : "Preferred";
+    }
+    const body = heading ? text.slice(heading[0].length) : text;
+    for (const quote of splitPassages(body)) {
+      passages.push({quote, section});
+    }
+  }
+  return passages;
+}
+
+function analyze(resume, job, extra = [], rule = "all") {
+  if (!resume.trim() || !job.trim()) {
+    throw new Error("Paste your résumé and the job description first.");
+  }
+  const resumePassages = splitPassages(resume);
+  const requirements = jobPassages(job);
+  const rows = [];
+  let found = 0, earned = 0, possible = 0;
+
+  for (const {name, aliases} of skillGroups(extra)) {
+    const pattern = skillPattern(aliases);
+    const matches = requirements.filter(item => pattern.test(item.quote));
+    const match = matches.find(item => item.section === "Required") || matches[0];
+    if (!match || (rule === "required" && match.section !== "Required")) continue;
+
+    const weight = rule === "weighted" && match.section === "Required" ? 2 : 1;
+    const evidence = resumePassages.find(passage => pattern.test(passage)) || null;
+    possible += weight;
+    if (evidence) {
+      found++;
+      earned += weight;
+    }
+    rows.push({skill: name, requirement: match.quote, section: match.section, evidence});
+  }
+  return {found, total: rows.length, rows, earned, possible, score: possible ? earned / possible : null};
+}
+
+function rankRoles(resume, roles, extra, rule) {
+  return roles.map(role => ({role, result: analyze(resume, role.job, extra, rule)}))
+    .filter(item => item.result.score !== null)
+    .sort((a, b) => b.result.score - a.result.score || b.result.found - a.result.found);
+}
+
+if (typeof module !== "undefined") module.exports = {analyze, rankRoles};
