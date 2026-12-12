@@ -7,7 +7,10 @@ const cases = [
   ["Grant writing", "Grant-writing", ["grant writing"], 1, 1],
   ["English", "Unlisted", [], 0, 0],
   ["python", "Python Python Python", [], 1, 1],
-  ["x", "literal .*", [".*"], 0, 1]
+  ["x", "literal .*", [".*"], 0, 1],
+  ["PG", "PostgreSQL required", ["Postgres|PG"], 1, 1],
+  ["AWS", "Amazon Web Services", ["Desktop support|AWS"], 1, 1],
+  ["Customer service", "Customer‑service experience", [], 1, 1]
 ];
 for (const [cv, job, extra, found, total] of cases) {
   const result = analyze(cv, job, extra);

@@ -17,13 +17,13 @@ article p{margin:6px 0}strong{color:#096451}.gap{color:#8e4e0d}progress{width:10
 </style>
 <header><b>RoleTrace</b><small>Offline · No uploads</small></header>
 <h1>Where does your résumé match?</h1>
-<p>Compare skill mentions in English. Review the wording before editing your résumé.</p>
+<p>Paste a résumé and a job posting to see which skills they mention.</p>
 <form autocomplete="off">
 <div class="pair">
 <label>Your résumé<textarea id="cv" required spellcheck="false" placeholder="Paste your experience and projects"></textarea></label>
 <label>Job description<textarea id="job" required spellcheck="false" placeholder="Paste the role and requirements"></textarea></label>
 </div>
-<label>Extra skills (optional)<input id="extra" placeholder="Comma-separated, e.g. dbt, Snowflake, grant writing"></label>
+<label>Extra skills (optional)<input id="extra" placeholder="dbt, Snowflake, grant writing"></label>
 <nav><button>Compare skills</button><button class="secondary" type="button" id="example">Try an example</button><button class="secondary" type="reset">Clear</button></nav>
 </form>
 <section aria-live="polite" id="report"></section>
@@ -62,7 +62,7 @@ form.onsubmit = event => {
   bar.max = total;
   bar.value = found;
   bar.setAttribute("aria-label", "Skill mentions");
-  add(report, "p", "Required and optional mentions count equally. Check negations and experience levels yourself. Add only skills you can support.");
+  add(report, "p", "Read each quote to check what it says about your experience. Required and optional skills count equally.");
   for (const row of rows.sort((a,b) => Boolean(a.evidence)-Boolean(b.evidence))) {
     const box = add(report, "article", "");
     const label = add(box, "strong", row.skill + (row.evidence ? " · Mentioned" : " · No mention found"));
