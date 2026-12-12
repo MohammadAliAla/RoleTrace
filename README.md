@@ -4,7 +4,7 @@ Check an English résumé against a job posting and see the exact sentences behi
 
 ## Try it
 
-1. Download the latest archive from **Releases** in the right sidebar (or the [latest release](https://github.com/MohammadAliAla/RoleTrace/releases/latest)), unzip it, and open **index.html** alongside **matcher.js**.
+1. Download the latest archive from **Releases** in the right sidebar (or the [latest release](https://github.com/MohammadAliAla/RoleTrace/releases/latest)), unzip it, and open index.html (keep skills.js and matcher.js in the same folder).
 2. Select **Try an example** or paste both documents. Add any specialized skills separated by commas (use `|` for aliases, for example `Business intelligence|BI`).
 3. Select **Compare skills**. Review missing mentions first, then inspect the quoted evidence. Print the report or save it as PDF.
 
