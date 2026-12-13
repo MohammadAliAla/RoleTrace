@@ -1,79 +1,866 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RoleTrace · Résumé review</title>
-<script src="skills.js"></script>
-<script src="matcher.js"></script>
+<title>RoleTrace · Résumé &amp; Role Skill Explorer</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;background:#f5f6f2;color:#152f36;font:16px/1.5 system-ui;max-width:1060px;padding:32px 5%}
-header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-header{border-bottom:1px solid #cad4d2;padding-bottom:18px;color:#106654}header b{font-size:24px;letter-spacing:-1px}
-h1{font:normal clamp(34px,5vw,55px)/1.03 Georgia;margin:45px 0 12px;letter-spacing:-1.5px}
-p{margin:8px 0 22px;color:#425b62}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:20px}
-label{display:block;font-weight:650}textarea,input{font:400 15px/1.55 system-ui;width:100%;border:1px solid #aebfbd;border-radius:10px;padding:14px;color:inherit;margin:7px 0 16px}
-textarea{height:220px;resize:vertical}button{background:#0b6555;color:white;border:0;padding:12px 20px;border-radius:8px;font:600 15px system-ui;cursor:pointer}
-.secondary{background:#e2ebe8;color:#12584d}button:hover{filter:brightness(.92)}article{border-bottom:1px solid #ccd9d5;padding:14px 0;overflow-wrap:anywhere}
-article p{margin:6px 0}strong{color:#096451}.gap{color:#8e4e0d}progress{width:100%;accent-color:#096451}
-@media print{header,form,button{display:none}article{break-inside:avoid}}
+  :root {
+    --bg: #f5f6f2;
+    --surface: #ffffff;
+    --ink: #152f36;
+    --muted: #425b62;
+    --accent: #0b6555;
+    --accent-soft: #e2ebe8;
+    --accent-ink: #12584d;
+    --border: #768a87;
+    --divider: #ccd9d5;
+    --ok: #096451;
+    --ok-bg: #e3f3ee;
+    --gap: #8e4e0d;
+    --gap-bg: #fdf1df;
+    --low: #8c2323;
+    --low-bg: #fbeaea;
+    --pref: #3d4f5c;
+    --pref-bg: #e8eef2;
+    --mark: #f9e79f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: auto;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, sans-serif;
+    max-width: 1080px;
+    padding: 28px 5% 64px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--divider);
+    padding-bottom: 16px;
+    color: var(--accent);
+  }
+  header b { font-size: 24px; letter-spacing: -0.8px; }
+  h1 {
+    font: normal clamp(32px, 5vw, 52px)/1.06 Georgia, serif;
+    margin: 34px 0 10px;
+    letter-spacing: -1.2px;
+  }
+  h2 { font: 600 22px/1.25 Georgia, serif; margin: 0 0 10px; }
+  h3 { font: 650 16px/1.3 system-ui, sans-serif; margin: 16px 0 8px; }
+  p { margin: 6px 0 18px; color: var(--muted); }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--divider);
+    border-radius: 14px;
+    padding: 20px;
+    margin: 22px 0;
+  }
+  .explorer-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .explorer-head p { margin: 4px 0 14px; font-size: 14px; }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 14px;
+  }
+  .chip {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 6px 13px;
+    font: 600 13px system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .chip[aria-pressed="true"] {
+    background: var(--accent);
+    color: #ffffff;
+  }
+  .role-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-height: 155px;
+    overflow-y: auto;
+    padding: 2px 0 6px;
+  }
+  .role-pill {
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 12px;
+    font: 600 13.5px system-ui, sans-serif;
+    cursor: pointer;
+    text-align: left;
+  }
+  .role-pill:hover { border-color: var(--accent); }
+  .role-pill[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  .role-detail {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--divider);
+  }
+  .skill-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 6px 0 12px;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    font: 600 13px system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--divider);
+  }
+  .tag.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+  .tag.gap { background: var(--gap-bg); color: var(--gap); border-color: transparent; }
+  .tag.pref { background: var(--pref-bg); color: var(--pref); border-color: transparent; }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+    gap: 18px;
+  }
+  label { display: block; font-weight: 650; font-size: 14.5px; }
+  .hint { display: block; font-weight: 400; font-size: 13px; color: var(--muted); margin-top: 2px; }
+  textarea, input[type="text"], input[type="search"] {
+    font: 400 15px/1.55 system-ui, sans-serif;
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--ink);
+    margin: 7px 0 16px;
+  }
+  textarea { height: 220px; resize: vertical; }
+  textarea:focus, input:focus, button:focus-visible {
+    outline: 3px solid #0b655555;
+    outline-offset: 2px;
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  button {
+    background: var(--accent);
+    color: #ffffff;
+    border: 0;
+    padding: 11px 18px;
+    border-radius: 8px;
+    font: 600 14.5px system-ui, sans-serif;
+    cursor: pointer;
+  }
+  button.secondary { background: var(--accent-soft); color: var(--accent-ink); }
+  button.ghost { background: transparent; color: var(--accent-ink); border: 1px solid var(--border); }
+  button:hover { filter: brightness(0.94); }
+  .sr-status {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent-ink);
+    min-height: 20px;
+    margin: 10px 0 0;
+  }
+  .readiness {
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin: 14px 0 18px;
+  }
+  .readiness.strong { background: var(--ok-bg); color: var(--ok); }
+  .readiness.partial { background: var(--gap-bg); color: var(--gap); }
+  .readiness.low { background: var(--low-bg); color: var(--low); }
+  .readiness h2 { margin: 0 0 6px; color: inherit; }
+  .readiness p { margin: 6px 0 0; color: inherit; font-size: 14.5px; }
+  progress { width: 100%; height: 12px; accent-color: var(--ok); margin: 8px 0 4px; }
+  .report-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+  }
+  article.row {
+    background: var(--surface);
+    border: 1px solid var(--divider);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 10px 0;
+    overflow-wrap: anywhere;
+  }
+  .row-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .row-title { font-size: 16px; color: var(--ink); }
+  .badge {
+    font: 600 12px system-ui, sans-serif;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  .badge.gap { background: var(--gap-bg); color: var(--gap); }
+  .badge.pref { background: var(--pref-bg); color: var(--pref); }
+  .badge.cat { background: var(--bg); color: var(--muted); border: 1px solid var(--divider); }
+  .quote { margin: 6px 0; font-size: 14.5px; color: var(--ink); }
+  .quote-label { font-weight: 650; color: var(--muted); }
+  mark {
+    background: var(--mark);
+    color: var(--ink);
+    padding: 0 3px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  details { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+  summary { cursor: pointer; font-weight: 600; color: var(--accent-ink); }
+  .undo-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--accent-soft);
+    border-radius: 10px;
+    margin-top: 12px;
+    font-size: 14px;
+  }
+  .print-only { display: none; }
+  @media print {
+    body { background: #ffffff; padding: 0; }
+    header, .hero, .explorer-card, form, .report-bar, .no-print { display: none !important; }
+    .print-only { display: block; margin-bottom: 16px; border-bottom: 1px solid #ccc; padding-bottom: 8px; }
+    article.row { break-inside: avoid; border: 1px solid #ccc; }
+    .readiness { border: 1px solid #999; }
+  }
 </style>
-<header><b>RoleTrace</b><small>Offline · No uploads</small></header>
-<h1>Where does your résumé match?</h1>
-<p>Compare skill mentions in English. Review the wording before editing your résumé.</p>
-<form autocomplete="off">
-<div class="pair">
-<label>Your résumé<textarea id="cv" required spellcheck="false" placeholder="Paste your experience and projects"></textarea></label>
-<label>Job description<textarea id="job" required spellcheck="false" placeholder="Paste the role and requirements"></textarea></label>
-</div>
-<label>Extra skills (optional)<input id="extra" placeholder="Comma-separated, e.g. dbt, Snowflake, grant writing"></label>
-<nav><button>Compare skills</button><button class="secondary" type="button" id="example">Try an example</button><button class="secondary" type="reset">Clear</button></nav>
-</form>
-<section aria-live="polite" id="report"></section>
+</head>
+<body>
+<header>
+  <b>RoleTrace</b>
+  <small>Offline · No uploads · 202 built-in skills</small>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Where does your résumé match?</h1>
+    <p>Explore skills required for common roles, scan your résumé for recognized keywords, and inspect the exact evidence behind every match.</p>
+  </div>
+
+  <section class="card explorer-card" aria-labelledby="explorer-heading">
+    <div class="explorer-head">
+      <div>
+        <h2 id="explorer-heading">Explore roles &amp; required skills</h2>
+        <p>Search any job title or skill (for example <em>backend</em>, <em>data</em>, <em>DevOps</em>, <em>React</em>, or <em>marketing</em>) to see what it needs.</p>
+      </div>
+      <small id="role-count"></small>
+    </div>
+
+    <label for="role-search">Search roles or skills</label>
+    <input id="role-search" type="search" placeholder="e.g. Backend, Data Analyst, DevOps, PyTorch, Product Manager..." autocomplete="off">
+
+    <div class="chips" id="role-categories" role="group" aria-label="Filter roles by category"></div>
+    <div class="role-list" id="role-list" role="group" aria-label="Matching roles"></div>
+    <div class="role-detail" id="role-detail" hidden></div>
+  </section>
+
+  <form autocomplete="off" id="compare-form">
+    <div class="pair">
+      <label>Your résumé
+        <span class="hint">Paste your experience, projects, and skills (English).</span>
+        <textarea id="cv" placeholder="Paste your experience and projects" spellcheck="false"></textarea>
+      </label>
+      <label>Job description
+        <span class="hint">Paste a job posting, or load one from the Role Explorer above.</span>
+        <textarea id="job" placeholder="Paste the role and requirements" spellcheck="false"></textarea>
+      </label>
+    </div>
+
+    <label>Extra skills or custom aliases (optional)
+      <span class="hint">Comma-separated. Use <code>|</code> for aliases, e.g. <code>Business intelligence|BI, grant writing, dbt</code>.</span>
+      <input id="extra" type="text" placeholder="e.g. Business intelligence|BI, grant writing, HubSpot">
+    </label>
+
+    <div class="actions">
+      <button type="submit">Compare skills</button>
+      <button class="secondary" type="button" id="scan-cv">Scan résumé only</button>
+      <button class="secondary" type="button" id="example">Try an example</button>
+      <button class="ghost" type="button" id="clear-btn">Clear</button>
+    </div>
+    <div id="undo-slot"></div>
+  </form>
+
+  <p class="sr-status" id="live-status" aria-live="polite"></p>
+  <section id="report" aria-label="Analysis report"></section>
+</main>
+
+<script src="skills.js"></script>
+<script src="roles.js"></script>
 <script src="matcher.js"></script>
 <script>
-const byId = id => document.getElementById(id);
-const form = document.querySelector("form");
-const report = byId("report");
-function add(parent, tag, value) {
-  const node = document.createElement(tag);
-  node.textContent = value;
-  parent.append(node);
-  return node;
-}
-form.oninput = form.onreset = () => report.replaceChildren();
-byId("example").onclick = () => {
-  byId("cv").value = "Built Python pipelines for customer feedback. Deployed NLP services on Amazon Web Services using Docker.";
-  byId("job").value = "Build natural language processing tools with Python and SQL. Experience with AWS and Docker required. Kubernetes preferred.";
-  byId("extra").value = "";
-  form.requestSubmit();
-};
-form.onsubmit = event => {
-  event.preventDefault();
-  report.replaceChildren();
-  let result;
-  try {
-    result = analyze(byId("cv").value, byId("job").value, byId("extra").value.split(","));
-  } catch (error) { add(report, "p", error.message); return; }
-  const {found, total, rows} = result;
-  if (!total) {
-    add(report, "p", "No recognized skills in the posting. Add phrases in Extra skills and try again.");
+(() => {
+  const byId = id => document.getElementById(id);
+  const cvEl = byId("cv");
+  const jobEl = byId("job");
+  const extraEl = byId("extra");
+  const form = byId("compare-form");
+  const report = byId("report");
+  const liveStatus = byId("live-status");
+  const undoSlot = byId("undo-slot");
+
+  const roleSearchEl = byId("role-search");
+  const roleCatsEl = byId("role-categories");
+  const roleListEl = byId("role-list");
+  const roleDetailEl = byId("role-detail");
+  const roleCountEl = byId("role-count");
+
+  if (typeof RoleTrace === "undefined" || typeof ROLETRACE_ROLES === "undefined") {
+    report.textContent = "Could not load skills.js, roles.js, or matcher.js. Keep all files in the same folder as index.html.";
     return;
   }
-  add(report, "h2", found + " of " + total + " recognized skills mentioned");
-  const bar = add(report, "progress", "");
-  bar.max = total;
-  bar.value = found;
-  bar.setAttribute("aria-label", "Skill mentions");
-  add(report, "p", "Required and optional mentions count equally. Check negations and experience levels yourself. Add only skills you can support.");
-  for (const row of rows.sort((a,b) => Boolean(a.evidence)-Boolean(b.evidence))) {
-    const box = add(report, "article", "");
-    const label = add(box, "strong", row.skill + (row.evidence ? " · Mentioned" : " · No mention found"));
-    if (!row.evidence) label.className = "gap";
-    add(box, "p", "Job — " + row.requirement);
-    if (row.evidence) add(box, "p", "Résumé — " + row.evidence);
+
+  let activeCategory = "All";
+  let selectedRole = ROLETRACE_ROLES.roles[0];
+  let lastMode = null; // "compare" | "scan" | null
+  let activeFilter = "all"; // "all" | "missing" | "mentioned" | "preferred"
+  let lastResult = null;
+  let lastCleared = null;
+  let debounceTimer = null;
+
+  function el(tag, props = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "className") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+      else node.setAttribute(k, v);
+    }
+    for (const child of children) {
+      if (child != null) node.append(typeof child === "string" ? document.createTextNode(child) : child);
+    }
+    return node;
   }
-  add(report, "button", "Print or save PDF").onclick = () => window.print();
-  report.scrollIntoView();
-};
+
+  // Safely render highlighted text using DOM text nodes + <mark> (no innerHTML)
+  function renderHighlighted(text, spans) {
+    const frag = document.createDocumentFragment();
+    if (!spans || !spans.length) {
+      frag.append(document.createTextNode(text));
+      return frag;
+    }
+    let cursor = 0;
+    for (const [start, end] of spans) {
+      if (start > cursor) frag.append(document.createTextNode(text.slice(cursor, start)));
+      frag.append(el("mark", { text: text.slice(start, end) }));
+      cursor = end;
+    }
+    if (cursor < text.length) frag.append(document.createTextNode(text.slice(cursor)));
+    return frag;
+  }
+
+  function getResumeSkillSet() {
+    if (!cvEl.value.trim()) return null;
+    try {
+      const scan = RoleTrace.extractResumeSkills(cvEl.value, extraEl.value);
+      return new Set(scan.skills.map(s => s.skill));
+    } catch {
+      return null;
+    }
+  }
+
+  // --- Role Explorer ---
+  const categories = ["All", ...new Set(ROLETRACE_ROLES.roles.map(r => r.category))];
+
+  function renderCategories() {
+    roleCatsEl.replaceChildren();
+    for (const cat of categories) {
+      roleCatsEl.append(
+        el("button", {
+          type: "button",
+          className: "chip",
+          "aria-pressed": String(cat === activeCategory),
+          text: cat,
+          onClick: () => {
+            activeCategory = cat;
+            renderCategories();
+            renderRoleList();
+          }
+        })
+      );
+    }
+  }
+
+  function renderRoleList() {
+    const matches = ROLETRACE_ROLES.searchRoles(roleSearchEl.value, activeCategory);
+    roleCountEl.textContent = matches.length + " of " + ROLETRACE_ROLES.roles.length + " roles";
+    roleListEl.replaceChildren();
+
+    if (!matches.length) {
+      roleListEl.append(el("p", { text: "No preset roles matched. Try a broader term like \"data\", \"backend\", or \"marketing\"." }));
+      roleDetailEl.hidden = true;
+      return;
+    }
+
+    if (!selectedRole || !matches.includes(selectedRole)) {
+      selectedRole = matches[0];
+    }
+
+    for (const role of matches) {
+      roleListEl.append(
+        el("button", {
+          type: "button",
+          className: "role-pill",
+          "aria-pressed": String(role === selectedRole),
+          text: role.title,
+          onClick: () => {
+            selectedRole = role;
+            renderRoleList();
+            renderRoleDetail();
+          }
+        })
+      );
+    }
+
+    renderRoleDetail();
+  }
+
+  function renderRoleDetail() {
+    if (!selectedRole) {
+      roleDetailEl.hidden = true;
+      return;
+    }
+    roleDetailEl.hidden = false;
+    roleDetailEl.replaceChildren();
+
+    const cvSet = getResumeSkillSet();
+    const reqMatchedCount = cvSet ? selectedRole.required.filter(s => cvSet.has(s)).length : null;
+
+    roleDetailEl.append(
+      el("h3", { text: selectedRole.title + " · " + selectedRole.category }),
+      el("p", { text: selectedRole.summary })
+    );
+
+    if (cvSet) {
+      roleDetailEl.append(
+        el("p", {
+          text: "Your résumé mentions " + reqMatchedCount + " of " + selectedRole.required.length + " core skills for this role."
+        })
+      );
+    }
+
+    const buildTags = (list, defaultClass) => {
+      const wrap = el("div", { className: "skill-tags" });
+      for (const skill of list) {
+        let cls = defaultClass;
+        let label = skill;
+        if (cvSet) {
+          if (cvSet.has(skill)) {
+            cls = "ok";
+            label = "✓ " + skill;
+          } else {
+            cls = defaultClass === "pref" ? "pref" : "gap";
+            label = "· " + skill;
+          }
+        }
+        wrap.append(el("span", { className: "tag " + cls, text: label }));
+      }
+      return wrap;
+    };
+
+    roleDetailEl.append(
+      el("strong", { text: "Core skills needed (" + selectedRole.required.length + ")" }),
+      buildTags(selectedRole.required, ""),
+      el("strong", { text: "Preferred / nice-to-have (" + selectedRole.preferred.length + ")" }),
+      buildTags(selectedRole.preferred, "pref")
+    );
+
+    const actions = el("div", { className: "actions" }, [
+      el("button", {
+        type: "button",
+        text: "Use as job description",
+        onClick: () => {
+          jobEl.value = ROLETRACE_ROLES.buildSampleJob(selectedRole);
+          if (cvEl.value.trim()) {
+            runCompare(true);
+          } else {
+            liveStatus.textContent = "Loaded " + selectedRole.title + " requirements. Paste your résumé to compare.";
+            cvEl.focus();
+          }
+        }
+      }),
+      el("button", {
+        type: "button",
+        className: "secondary",
+        text: "Load sample résumé + job",
+        onClick: () => {
+          cvEl.value = selectedRole.sampleResume;
+          jobEl.value = ROLETRACE_ROLES.buildSampleJob(selectedRole);
+          extraEl.value = "";
+          renderRoleDetail();
+          runCompare(true);
+        }
+      })
+    ]);
+    roleDetailEl.append(actions);
+  }
+
+  // --- Markdown Export ---
+  function buildMarkdown(result) {
+    const lines = [
+      "# RoleTrace Skill Report",
+      "",
+      "- **Alignment:** " + result.readiness.label + " (" + result.readiness.coveragePct + "%)",
+      "- **Total matched:** " + result.found + " of " + result.total + " recognized skills",
+      "- **Core requirements:** " + result.readiness.requiredFound + "/" + result.readiness.requiredTotal,
+      "- **Preferred skills:** " + result.readiness.preferredFound + "/" + result.readiness.preferredTotal,
+      ""
+    ];
+    const sorted = [...result.rows].sort((a, b) => Boolean(a.evidence) - Boolean(b.evidence));
+    for (const row of sorted) {
+      const box = row.evidence ? "[x]" : "[ ]";
+      const tag = row.priority === "preferred" ? " *(preferred)*" : "";
+      lines.push("- " + box + " **" + row.skill + "**" + tag);
+      lines.push("  - Job: " + row.requirement);
+      if (row.evidence) lines.push("  - Résumé: " + row.evidence);
+    }
+    return lines.join("\n");
+  }
+
+  // --- Render Comparison Report ---
+  function renderCompareReport(result, shouldScroll) {
+    report.replaceChildren();
+    lastResult = result;
+
+    const { found, total, rows, resumeOnly, readiness } = result;
+    if (!total) {
+      liveStatus.textContent = "No recognized skills found in the job posting.";
+      report.append(
+        el("div", { className: "card" }, [
+          el("h2", { text: "No recognized skills found in the job posting" }),
+          el("p", { text: "Add specialized tools or phrases in Extra skills (comma-separated, with | for aliases) and try again." })
+        ])
+      );
+      return;
+    }
+
+    liveStatus.textContent = found + " of " + total + " recognized skills mentioned (" + readiness.label + ").";
+
+    // Print header
+    report.append(
+      el("div", { className: "print-only" }, [
+        el("strong", { text: "RoleTrace Skill Report" }),
+        el("span", { text: " · Generated " + new Date().toLocaleDateString() })
+      ])
+    );
+
+    // Readiness card
+    const bar = el("progress", { max: String(total), value: String(found), "aria-label": "Matched skills" });
+    const breakdownText =
+      "Core requirements: " + readiness.requiredFound + "/" + readiness.requiredTotal +
+      (readiness.preferredTotal ? " · Preferred: " + readiness.preferredFound + "/" + readiness.preferredTotal : "") +
+      " · Overall: " + found + "/" + total + " (" + readiness.coveragePct + "% core alignment)";
+
+    report.append(
+      el("div", { className: "readiness " + readiness.level }, [
+        el("h2", { text: readiness.label }),
+        el("p", { text: breakdownText }),
+        bar,
+        el("p", { text: "Rule-based keyword check only — review negations, experience depth, and add only skills you can genuinely support." })
+      ])
+    );
+
+    // Filter + export bar
+    const counts = {
+      all: rows.length,
+      missing: rows.filter(r => !r.evidence).length,
+      mentioned: rows.filter(r => r.evidence).length,
+      preferred: rows.filter(r => r.priority === "preferred").length
+    };
+    const filterBar = el("div", { className: "chips", role: "group", "aria-label": "Filter matched skills" });
+    for (const [key, label] of [
+      ["all", "All (" + counts.all + ")"],
+      ["missing", "Missing (" + counts.missing + ")"],
+      ["mentioned", "Mentioned (" + counts.mentioned + ")"],
+      ["preferred", "Preferred (" + counts.preferred + ")"]
+    ]) {
+      filterBar.append(
+        el("button", {
+          type: "button",
+          className: "chip",
+          "aria-pressed": String(activeFilter === key),
+          text: label,
+          onClick: () => {
+            activeFilter = key;
+            renderCompareReport(lastResult, false);
+          }
+        })
+      );
+    }
+
+    const copyBtn = el("button", {
+      type: "button",
+      className: "secondary",
+      text: "Copy Markdown",
+      onClick: async () => {
+        try {
+          await navigator.clipboard.writeText(buildMarkdown(result));
+          copyBtn.textContent = "Copied!";
+          setTimeout(() => { copyBtn.textContent = "Copy Markdown"; }, 1800);
+        } catch {
+          copyBtn.textContent = "Copy failed";
+        }
+      }
+    });
+
+    const exportBar = el("div", { className: "actions" }, [
+      copyBtn,
+      el("button", { type: "button", className: "ghost", text: "Print / Save PDF", onClick: () => window.print() })
+    ]);
+
+    report.append(el("div", { className: "report-bar" }, [filterBar, exportBar]));
+
+    // Filtered rows (missing standard -> missing preferred -> mentioned standard -> mentioned preferred)
+    const filtered = rows
+      .filter(r => {
+        if (activeFilter === "missing") return !r.evidence;
+        if (activeFilter === "mentioned") return Boolean(r.evidence);
+        if (activeFilter === "preferred") return r.priority === "preferred";
+        return true;
+      })
+      .sort((a, b) => {
+        const evDiff = Boolean(a.evidence) - Boolean(b.evidence);
+        if (evDiff !== 0) return evDiff;
+        const prioDiff = (a.priority === "preferred") - (b.priority === "preferred");
+        if (prioDiff !== 0) return prioDiff;
+        return a.skill.localeCompare(b.skill);
+      });
+
+    if (!filtered.length) {
+      report.append(el("p", { text: "No skills in this filter." }));
+    }
+
+    for (const row of filtered) {
+      const head = el("div", { className: "row-head" }, [
+        el("strong", { className: "row-title", text: row.skill }),
+        el("span", {
+          className: "badge " + (row.evidence ? "ok" : "gap"),
+          text: row.evidence ? "Mentioned" : "No mention found"
+        }),
+        row.priority === "preferred" ? el("span", { className: "badge pref", text: "Preferred" }) : null,
+        el("span", { className: "badge cat", text: row.category })
+      ]);
+
+      const primaryReq = row.requirementMatches[0];
+      const jobP = el("p", { className: "quote" }, [
+        el("span", { className: "quote-label", text: "Job — " }),
+        renderHighlighted(primaryReq.text, primaryReq.spans)
+      ]);
+
+      const boxChildren = [head, jobP];
+
+      if (row.evidence) {
+        const primaryEv = row.evidenceMatches.find(m => m.text === row.evidence) || row.evidenceMatches[0];
+        boxChildren.push(
+          el("p", { className: "quote" }, [
+            el("span", { className: "quote-label", text: "Résumé — " }),
+            renderHighlighted(primaryEv.text, primaryEv.spans)
+          ])
+        );
+
+        const extraEv = row.evidenceMatches.filter(m => m !== primaryEv);
+        if (extraEv.length) {
+          const det = el("details", {}, [
+            el("summary", { text: "+" + extraEv.length + " more résumé mention" + (extraEv.length > 1 ? "s" : "") })
+          ]);
+          for (const m of extraEv) {
+            det.append(el("p", { className: "quote" }, [renderHighlighted(m.text, m.spans)]));
+          }
+          boxChildren.push(det);
+        }
+      }
+
+      report.append(el("article", { className: "row" }, boxChildren));
+    }
+
+    // Extra recognized skills present in résumé but not requested in the job posting
+    if (resumeOnly.length) {
+      const tags = el("div", { className: "skill-tags" });
+      for (const item of resumeOnly) {
+        tags.append(el("span", { className: "tag", text: item.skill }));
+      }
+      report.append(
+        el("div", { className: "card" }, [
+          el("h3", { text: "Also detected in your résumé (" + resumeOnly.length + ")" }),
+          el("p", { text: "Recognized skills present in your résumé that were not requested in this posting." }),
+          tags
+        ])
+      );
+    }
+
+    if (shouldScroll) report.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // --- Standalone Résumé Scan ---
+  function runResumeScan(shouldScroll) {
+    report.replaceChildren();
+    lastMode = "scan";
+    try {
+      const scan = RoleTrace.extractResumeSkills(cvEl.value, extraEl.value);
+      liveStatus.textContent = "Detected " + scan.count + " recognized skill" + (scan.count === 1 ? "" : "s") + " in your résumé.";
+
+      if (!scan.count) {
+        report.append(
+          el("div", { className: "card" }, [
+            el("h2", { text: "No recognized skills detected yet" }),
+            el("p", { text: "Paste more of your experience or add domain-specific terms in Extra skills." })
+          ])
+        );
+        return;
+      }
+
+      const byCat = new Map();
+      for (const item of scan.skills) {
+        if (!byCat.has(item.category)) byCat.set(item.category, []);
+        byCat.get(item.category).push(item);
+      }
+
+      const card = el("div", { className: "card" }, [
+        el("h2", { text: scan.count + " recognized skills detected in your résumé" }),
+        el("p", { text: "Pick any role in the explorer above or paste a job description to see what is missing." })
+      ]);
+
+      for (const [cat, items] of byCat) {
+        card.append(el("h3", { text: cat + " (" + items.length + ")" }));
+        const wrap = el("div", { className: "skill-tags" });
+        for (const item of items) {
+          const matched = item.matchedTerms.join(", ");
+          const label = matched.toLowerCase() !== item.skill.toLowerCase()
+            ? item.skill + " (" + matched + ")"
+            : item.skill;
+          wrap.append(el("span", { className: "tag ok", text: label }));
+        }
+        card.append(wrap);
+      }
+
+      report.append(card);
+      if (shouldScroll) report.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (err) {
+      liveStatus.textContent = err.message;
+      report.append(el("p", { text: err.message }));
+    }
+  }
+
+  function runCompare(shouldScroll) {
+    lastMode = "compare";
+    try {
+      const result = RoleTrace.analyze(cvEl.value, jobEl.value, extraEl.value);
+      renderCompareReport(result, shouldScroll);
+    } catch (err) {
+      report.replaceChildren();
+      liveStatus.textContent = err.message;
+      report.append(el("p", { text: err.message }));
+    }
+  }
+
+  // --- Events ---
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    undoSlot.replaceChildren();
+    activeFilter = "all";
+    runCompare(true);
+  });
+
+  byId("scan-cv").addEventListener("click", () => {
+    undoSlot.replaceChildren();
+    runResumeScan(true);
+  });
+
+  byId("example").addEventListener("click", () => {
+    undoSlot.replaceChildren();
+    cvEl.value = "Built Python pipelines for customer feedback. Deployed NLP services on Amazon Web Services using Docker.";
+    jobEl.value = "Build natural language processing tools with Python and SQL. Experience with AWS and Docker required. Kubernetes preferred.";
+    extraEl.value = "";
+    activeFilter = "all";
+    renderRoleDetail();
+    runCompare(true);
+  });
+
+  byId("clear-btn").addEventListener("click", () => {
+    if (!cvEl.value && !jobEl.value && !extraEl.value) return;
+    lastCleared = { cv: cvEl.value, job: jobEl.value, extra: extraEl.value };
+    cvEl.value = "";
+    jobEl.value = "";
+    extraEl.value = "";
+    lastMode = null;
+    lastResult = null;
+    report.replaceChildren();
+    liveStatus.textContent = "Cleared form inputs.";
+    renderRoleDetail();
+
+    undoSlot.replaceChildren(
+      el("div", { className: "undo-bar no-print" }, [
+        el("span", { text: "Inputs cleared." }),
+        el("button", {
+          type: "button",
+          className: "secondary",
+          text: "Undo",
+          onClick: () => {
+            if (!lastCleared) return;
+            cvEl.value = lastCleared.cv;
+            jobEl.value = lastCleared.job;
+            extraEl.value = lastCleared.extra;
+            undoSlot.replaceChildren();
+            renderRoleDetail();
+            if (cvEl.value.trim() && jobEl.value.trim()) runCompare(false);
+          }
+        })
+      ])
+    );
+  });
+
+  // Live debounced refresh while editing (never wipes report on keystroke)
+  form.addEventListener("input", () => {
+    undoSlot.replaceChildren();
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      renderRoleDetail();
+      if (lastMode === "compare" && cvEl.value.trim() && jobEl.value.trim()) {
+        runCompare(false);
+      } else if (lastMode === "scan" && cvEl.value.trim()) {
+        runResumeScan(false);
+      }
+    }, 250);
+  });
+
+  roleSearchEl.addEventListener("input", renderRoleList);
+
+  // Initial render
+  renderCategories();
+  renderRoleList();
+})();
 </script>
+</body>
 </html>
