@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { analyze, extractResumeSkills, skills } = require("./matcher.js");
+const { analyze, extractResumeSkills, suggestExtraKeywords, normalizeText, skills } = require("./matcher.js");
 const { roles, buildSampleJob, searchRoles } = require("./roles.js");
 
 test("original core cases", () => {
@@ -162,4 +162,32 @@ test("roles catalog aligns with skills.js and parses cleanly in analyze()", () =
 
   assert.ok(searchRoles("devops").some(r => r.title.includes("DevOps")));
   assert.ok(searchRoles("PyTorch", "AI & Data").length >= 1);
+});
+
+test("normalizes PDF ligatures, soft hyphens, NBSPs, and em-dashes before matching", () => {
+  const messyPdf = "Built Work\ufb02ow pipelines with Fast\u00ADAPI and Python\u00A03.11\u2014deployed on AWS and \ufb01gma.";
+  assert.ok(normalizeText(messyPdf).includes("Workflow"));
+  assert.ok(normalizeText(messyPdf).includes("FastAPI"));
+
+  const res = analyze(messyPdf, "FastAPI, Python, AWS, and Figma required.");
+  assert.equal(res.found, 4);
+  assert.equal(res.total, 4);
+});
+
+test("suggestExtraKeywords surfaces untracked technical terms without leaking catalog skills", () => {
+  const jd =
+    "Deploy Spring Boot on Amazon Web Services with DuckDB, LangFuse, Auth0, S3, and GD&T. " +
+    "You will collaborate with product managers to deliver scalable systems.";
+  const suggested = suggestExtraKeywords(jd).map(s => s.term);
+
+  for (const expected of ["DuckDB", "LangFuse", "Auth0", "S3", "GD&T"]) {
+    assert.ok(suggested.includes(expected), `expected suggestion "${expected}" in [${suggested.join(", ")}]`);
+  }
+  for (const excluded of ["Spring", "Boot", "Amazon", "Web", "Services", "Deploy"]) {
+    assert.ok(!suggested.includes(excluded), `unexpected suggestion "${excluded}"`);
+  }
+
+  // Once added via extra, it disappears from suggestions
+  const afterAdding = suggestExtraKeywords(jd, ["DuckDB"]).map(s => s.term);
+  assert.ok(!afterAdding.includes("DuckDB"));
 });
